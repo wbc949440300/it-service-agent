@@ -1,0 +1,11 @@
+{
+    "dockerfile_lines": [],
+    "graphs": {
+      "Email Agent": "./agents/email_agent/graph.py:graph",
+      "IT Ticket Agent": "./agents/it_ticket_agent/graph.py:graph"
+    },
+    "env": "../.env",
+    "dependencies": [
+      "."
+    ]
+  }

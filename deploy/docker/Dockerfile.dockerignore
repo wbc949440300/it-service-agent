@@ -1,0 +1,12 @@
+.git
+.idea
+.venv
+__pycache__
+*.pyc
+.env
+.env.docker
+notebooks
+tests
+backend/tests
+frontend/node_modules
+backend/app/static

@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: it_tickets
+          POSTGRES_USER: it_agent
+          POSTGRES_PASSWORD: ci-postgres-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U it_agent -d it_tickets"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://it_agent:ci-postgres-password@127.0.0.1:5432/it_tickets
+      POSTGRES_USER: it_agent
+      POSTGRES_PASSWORD: ci-postgres-password
+      POSTGRES_HOST: 127.0.0.1
+      JWT_SECRET: ci-only-jwt-secret-that-is-longer-than-32-characters
+      RATE_LIMIT_ENABLED: "false"
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Python dependencies
+        working-directory: backend
+        run: uv sync --frozen
+      - name: Verify migrations
+        working-directory: backend
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+      - name: Run Python tests with coverage
+        working-directory: backend
+        run: |
+          uv run coverage run -m unittest discover -s tests -v
+          uv run coverage report
+          uv run coverage xml
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-coverage
+          path: backend/coverage.xml
+      - name: Validate evaluation dataset
+        working-directory: backend
+        run: uv run python -m evaluation.run_evaluation --validate-only
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build

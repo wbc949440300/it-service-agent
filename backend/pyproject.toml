@@ -1,0 +1,50 @@
+[project]
+name = "it-service-agent"
+version = "0.1.0"
+description = "LangGraph-based IT ticket classification and service API"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "alembic>=1.14",
+    "email-validator>=2.2",
+    "fastapi>=0.115",
+    "langchain-core>=1.2",
+    "langchain-openai>=1.1.14",
+    "langgraph>=1.0.1",
+    "langgraph-checkpoint-postgres>=3.0",
+    "limits[redis]>=5.0",
+    "prometheus-client>=0.22",
+    "psycopg[binary,pool]>=3.2",
+    "pydantic>=2.10",
+    "pyjwt>=2.10",
+    "pwdlib[argon2]>=0.3",
+    "python-dotenv>=1.2.2",
+    "sqlalchemy>=2.0",
+    "uvicorn[standard]>=0.34",
+]
+
+[dependency-groups]
+dev = [
+    "coverage[toml]>=7.10",
+    "httpx>=0.28",
+    "langgraph-cli[inmem]>=0.4.4",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["agents/it_ticket_agent", "app", "evaluation", "knowledge_base"]
+omit = ["app/cli.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 80
+
+[tool.coverage.xml]
+output = "coverage.xml"
+
+[tool.setuptools.packages.find]
+include = ["agents*", "utils*", "knowledge_base*", "app*"]
+
+[tool.setuptools.package-data]
+knowledge_base = ["documents/*.md", "index.json"]
